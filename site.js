@@ -4,24 +4,40 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  /* Menu button + drop-down (same on every page) */
+  /* Menu: the button opens the panel on phones; "Legal and help" opens its own dropdown */
   var btn = $("#menuBtn"), panel = $("#menuPanel"), scrim = $("#scrim");
+  var dds = $$(".dd");
+  function closeDropdowns(except) { dds.forEach(function (d) { if (d !== except) { d.classList.remove("open"); var b = $(".dd-btn", d); if (b) b.setAttribute("aria-expanded", "false"); } }); }
   function setMenu(open) {
     if (!btn || !panel) return;
     panel.classList.toggle("open", open);
-    if (scrim) scrim.classList.toggle("show", open);
+    if (scrim) scrim.classList.toggle("show", open && window.innerWidth < 1180);
     btn.setAttribute("aria-expanded", open ? "true" : "false");
     btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    if (!open) closeDropdowns();
   }
   if (btn && panel) {
     btn.addEventListener("click", function (e) { e.stopPropagation(); setMenu(!panel.classList.contains("open")); });
     if (scrim) scrim.addEventListener("click", function () { setMenu(false); });
-    document.addEventListener("click", function (e) {
-      if (panel.classList.contains("open") && !panel.contains(e.target) && e.target !== btn) setMenu(false);
-    });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
-    $$("a", panel).forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
   }
+  dds.forEach(function (d) {
+    var b = $(".dd-btn", d);
+    if (!b) return;
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !d.classList.contains("open");
+      closeDropdowns(d);
+      d.classList.toggle("open", open);
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) {
+    if (panel && !panel.contains(e.target) && e.target !== btn) setMenu(false);
+    closeDropdowns();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { setMenu(false); closeDropdowns(); } });
+  if (panel) $$("a", panel).forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
+  window.addEventListener("resize", function () { if (window.innerWidth >= 1180) setMenu(false); });
 
   /* Top bar shadow and back-to-top button */
   var nav = $(".nav"), top = $(".backtop");
@@ -34,15 +50,40 @@
   onScroll();
   if (top) top.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); });
 
-  /* In the menu, highlight the section you are looking at (home page only) */
-  var spyLinks = $$(".menu-panel a[data-sec]");
+  /* Highlight the menu link of the section you are looking at (home page only) */
+  var spyLinks = $$(".nav-links a[data-sec]");
   if ("IntersectionObserver" in window && spyLinks.length) {
     var spy = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
-        if (e.isIntersecting) spyLinks.forEach(function (a) { a.classList.toggle("active", a.getAttribute("data-sec") === e.target.id); });
+        if (e.isIntersecting) {
+          var homeLink = $(".nav-links a[href='/']");
+          if (homeLink) homeLink.classList.remove("active");
+          spyLinks.forEach(function (a) { a.classList.toggle("active", a.getAttribute("data-sec") === e.target.id); });
+        }
       });
     }, { rootMargin: "-45% 0px -50% 0px" });
     spyLinks.forEach(function (a) { var s = document.getElementById(a.getAttribute("data-sec")); if (s) spy.observe(s); });
+  }
+
+  /* Slide-up reveal while scrolling */
+  var groups = ".card, .price, .doc-item, .about, .band, .faq details, .sec-head, .bx, .doc-head, .two > div, .toggle, .fine";
+  var items = $$(groups);
+  if (!reduce && "IntersectionObserver" in window) {
+    items.forEach(function (el) {
+      var sibs = $$(":scope > ." + (el.classList[0] || "x"), el.parentElement);
+      var idx = Math.max(0, sibs.indexOf(el));
+      el.style.setProperty("--d", ((idx % 4) * 0.09).toFixed(2) + "s");
+      el.classList.add("rv");
+    });
+    var show = function (el) {
+      el.classList.add("in");
+      setTimeout(function () { el.classList.remove("rv", "in"); el.style.removeProperty("--d"); }, 1200);
+    };
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } });
+    }, { threshold: 0.08, rootMargin: "0px 0px 60px 0px" });
+    items.forEach(function (el) { io.observe(el); });
+    setTimeout(function () { items.forEach(function (el) { if (el.classList.contains("rv") && !el.classList.contains("in")) { var r = el.getBoundingClientRect(); if (r.top < window.innerHeight + 60) show(el); } }); }, 600);
   }
 
   /* Boxes: a soft light follows the mouse */
