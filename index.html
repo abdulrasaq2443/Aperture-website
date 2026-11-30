@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
 
 <header class="nav">
   <div class="wrap">
@@ -44,15 +45,15 @@
           <a href="mailto:agbajeabdulrasaq03@gmail.com">Contact</a>
         </div>
       </div>
-      <a class="btn btn-primary btn-shine menu-cta" style="--i:8" href="/#download">Get the app</a>
+      <a class="btn btn-primary menu-cta" style="--i:8" href="/#download">Get the app</a>
     </nav>
-    <a class="btn btn-primary btn-shine nav-cta" href="/#download">Get the app</a>
+    <a class="btn btn-primary nav-cta" href="/#download">Get the app</a>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menuPanel"><span></span><span></span><span></span></button>
   </div>
 </header>
 <div class="scrim" id="scrim"></div>
 
-<main>
+<main id="main">
 <section class="hero">
   <div class="glow g1"></div><div class="glow g2"></div>
   <div class="wrap hero-grid">
@@ -71,31 +72,36 @@
       </ul>
     </div>
 
-    <div class="float">
+    <div>
       <div class="preview">
-        <div class="pbar"><span class="dots"><i></i><i></i><i></i></span><span class="purl">Aperture &middot; My photos</span></div>
+        <div class="pbar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="purl">Aperture &middot; My photos</span></div>
         <div class="pbody">
-          <div class="pside">
+          <div class="pside" role="group" aria-label="Sample folders">
             <b>Aperture</b>
-            <span class="on">All photos</span><span>Camera</span><span>Screenshots</span><span>WhatsApp</span>
+            <button class="pnav on" type="button" data-folder="all" aria-pressed="true">All photos</button>
+            <button class="pnav" type="button" data-folder="camera" aria-pressed="false">Camera</button>
+            <button class="pnav" type="button" data-folder="screenshots" aria-pressed="false">Screenshots</button>
+            <button class="pnav" type="button" data-folder="whatsapp" aria-pressed="false">WhatsApp</button>
             <em>YOUR SPACE</em>
-            <span>On device</span><span class="rd">Documents (3)</span>
+            <button class="pnav" type="button" data-folder="device" aria-pressed="false">On device</button>
+            <button class="pnav rd" type="button" data-folder="documents" aria-pressed="false">Documents (3)</button>
           </div>
           <div class="pmain">
             <label class="psearch">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <input id="demoSearch" type="text" placeholder="Try &ldquo;receipt&rdquo;, &ldquo;beach&rdquo;, &ldquo;passport&rdquo;&hellip;" aria-label="Try the search on these sample photos" autocomplete="off" spellcheck="false">
+              <button class="psearch-clear" id="demoClear" type="button" aria-label="Clear search">&times;</button>
             </label>
             <div class="pgrid" id="demoGrid">
-              <div class="tile t1" data-tags="mountains lake nature hiking"><span>Mountains &middot; lake</span></div>
-              <div class="tile t2" data-tags="sunset beach sea sky"><span>Sunset &middot; beach</span></div>
-              <div class="tile t3" data-tags="road autumn trees travel"><span>Road &middot; autumn</span></div>
-              <div class="tile t4 doc" data-tags="passport id document travel"><span>Passport</span></div>
-              <div class="tile t5" data-tags="flowers garden sunlight"><span>Flowers</span></div>
-              <div class="tile t6" data-tags="architecture building blue city"><span>Architecture</span></div>
-              <div class="tile t4 doc" data-tags="receipt shop document"><span>Receipt</span></div>
-              <div class="tile t2" data-tags="family dinner food table"><span>Family dinner</span></div>
-              <div class="tile t4 doc" data-tags="nin slip id document"><span>NIN slip</span></div>
+              <div class="tile t1" data-folder="camera" data-tags="mountains lake nature hiking"><span>Mountains &middot; lake</span></div>
+              <div class="tile t2" data-folder="camera" data-tags="sunset beach sea sky"><span>Sunset &middot; beach</span></div>
+              <div class="tile t3" data-folder="camera" data-tags="road autumn trees travel"><span>Road &middot; autumn</span></div>
+              <div class="tile t4 doc" data-folder="documents camera" data-tags="passport id document travel"><span>Passport</span></div>
+              <div class="tile t5" data-folder="camera" data-tags="flowers garden sunlight"><span>Flowers</span></div>
+              <div class="tile t6" data-folder="camera" data-tags="architecture building blue city"><span>Architecture</span></div>
+              <div class="tile t4 doc" data-folder="documents screenshots" data-tags="receipt shop document"><span>Receipt</span></div>
+              <div class="tile t2" data-folder="camera whatsapp" data-tags="family dinner food table"><span>Family dinner</span></div>
+              <div class="tile t4 doc" data-folder="documents whatsapp" data-tags="nin slip id document"><span>NIN slip</span></div>
             </div>
             <p class="phint" id="demoHint" aria-live="polite">Type to search these sample photos.</p>
           </div>
@@ -193,10 +199,10 @@
       <div>
         <h2>Get Aperture on <em>Android.</em></h2>
         <p>Aperture is being tested with a small group before the public release. Ask for early access and we will send you the download link first.</p>
-        <a class="btn btn-white btn-lg btn-shine" href="mailto:agbajeabdulrasaq03@gmail.com?subject=Aperture%20early%20access">Ask for early access</a>
+        <a class="btn btn-white btn-lg" href="mailto:agbajeabdulrasaq03@gmail.com?subject=Aperture%20early%20access">Ask for early access</a>
         <small>iPhone version planned for later.</small>
       </div>
-      <div class="float">
+      <div>
         <div class="phone" aria-hidden="true">
           <div class="phone-in">
             <div class="psearch"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>my passport</div>

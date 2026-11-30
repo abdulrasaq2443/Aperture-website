@@ -7,11 +7,21 @@
   /* Menu: the button opens the panel on phones; "Legal and help" opens its own dropdown */
   var btn = $("#menuBtn"), panel = $("#menuPanel"), scrim = $("#scrim");
   var dds = $$(".dd");
-  function closeDropdowns(except) { dds.forEach(function (d) { if (d !== except) { d.classList.remove("open"); var b = $(".dd-btn", d); if (b) b.setAttribute("aria-expanded", "false"); } }); }
+  function closeDropdowns(except) {
+    dds.forEach(function (d) {
+      if (d !== except) {
+        d.classList.remove("open");
+        var b = $(".dd-btn", d);
+        if (b) b.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
   function setMenu(open) {
     if (!btn || !panel) return;
+    var isMobile = window.innerWidth < 1180;
     panel.classList.toggle("open", open);
-    if (scrim) scrim.classList.toggle("show", open && window.innerWidth < 1180);
+    if (scrim) scrim.classList.toggle("show", open && isMobile);
+    document.body.style.overflow = open && isMobile ? "hidden" : "";
     btn.setAttribute("aria-expanded", open ? "true" : "false");
     btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     if (!open) closeDropdowns();
@@ -33,30 +43,49 @@
   });
   document.addEventListener("click", function (e) {
     if (panel && !panel.contains(e.target) && e.target !== btn) setMenu(false);
-    closeDropdowns();
+    if (!e.target.closest(".dd")) closeDropdowns();
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { setMenu(false); closeDropdowns(); } });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var openDd = $(".dd.open");
+    var menuOpen = panel && panel.classList.contains("open");
+    if (openDd) {
+      var ddBtn = $(".dd-btn", openDd);
+      closeDropdowns();
+      if (ddBtn && !menuOpen) ddBtn.focus();
+      return;
+    }
+    if (menuOpen) {
+      setMenu(false);
+      if (btn) btn.focus();
+    }
+  });
   if (panel) $$("a", panel).forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
   window.addEventListener("resize", function () { if (window.innerWidth >= 1180) setMenu(false); });
 
-  /* Top bar shadow and back-to-top button */
+  /* Top bar shadow, scroll-spy reset at top, and back-to-top button */
   var nav = $(".nav"), top = $(".backtop");
+  var spyLinks = $$(".nav-links a[data-sec]");
+  var homeLink = $(".nav-links a[href='/']");
+  var hasHero = !!$(".hero");
   function onScroll() {
     var y = window.pageYOffset || document.documentElement.scrollTop;
     if (nav) nav.classList.toggle("scrolled", y > 12);
     if (top) top.classList.toggle("show", y > 700);
+    if (hasHero && homeLink && y < 220) {
+      homeLink.classList.add("active");
+      spyLinks.forEach(function (a) { a.classList.remove("active"); });
+    }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
   if (top) top.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); });
 
   /* Highlight the menu link of the section you are looking at (home page only) */
-  var spyLinks = $$(".nav-links a[data-sec]");
-  if ("IntersectionObserver" in window && spyLinks.length) {
+  if ("IntersectionObserver" in window && spyLinks.length && hasHero) {
     var spy = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (e.isIntersecting) {
-          var homeLink = $(".nav-links a[href='/']");
           if (homeLink) homeLink.classList.remove("active");
           spyLinks.forEach(function (a) { a.classList.toggle("active", a.getAttribute("data-sec") === e.target.id); });
         }
@@ -65,35 +94,27 @@
     spyLinks.forEach(function (a) { var s = document.getElementById(a.getAttribute("data-sec")); if (s) spy.observe(s); });
   }
 
-  /* Slide-up reveal while scrolling */
+  /* Slide-up reveal while scrolling (disabled when jumping straight to an anchor) */
   var groups = ".card, .price, .doc-item, .about, .band, .faq details, .sec-head, .bx, .doc-head, .two > div, .toggle, .fine";
   var items = $$(groups);
-  if (!reduce && "IntersectionObserver" in window) {
+  if (!reduce && !location.hash && "IntersectionObserver" in window) {
     items.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight + 40) return;
       var sibs = $$(":scope > ." + (el.classList[0] || "x"), el.parentElement);
       var idx = Math.max(0, sibs.indexOf(el));
-      el.style.setProperty("--d", ((idx % 4) * 0.09).toFixed(2) + "s");
+      el.style.setProperty("--d", ((idx % 4) * 0.04).toFixed(2) + "s");
       el.classList.add("rv");
     });
     var show = function (el) {
       el.classList.add("in");
-      setTimeout(function () { el.classList.remove("rv", "in"); el.style.removeProperty("--d"); }, 1200);
+      setTimeout(function () { el.classList.remove("rv", "in"); el.style.removeProperty("--d"); }, 650);
     };
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } });
-    }, { threshold: 0.08, rootMargin: "0px 0px 60px 0px" });
-    items.forEach(function (el) { io.observe(el); });
-    setTimeout(function () { items.forEach(function (el) { if (el.classList.contains("rv") && !el.classList.contains("in")) { var r = el.getBoundingClientRect(); if (r.top < window.innerHeight + 60) show(el); } }); }, 600);
+    }, { threshold: 0.05, rootMargin: "0px 0px 80px 0px" });
+    items.forEach(function (el) { if (el.classList.contains("rv")) io.observe(el); });
   }
-
-  /* Boxes: a soft light follows the mouse */
-  $$(".card, .bx").forEach(function (c) {
-    c.addEventListener("mousemove", function (e) {
-      var r = c.getBoundingClientRect();
-      c.style.setProperty("--mx", (e.clientX - r.left) + "px");
-      c.style.setProperty("--my", (e.clientY - r.top) + "px");
-    });
-  });
 
   /* Pricing: naira / dollars */
   var tbtns = $$(".toggle button");
@@ -105,21 +126,9 @@
     });
   });
 
-  /* Hero preview tilts a little with the mouse */
-  var hero = $(".hero"), prev = $(".preview");
-  if (hero && prev && !reduce && window.matchMedia("(hover: hover)").matches) {
-    hero.addEventListener("mousemove", function (e) {
-      var r = hero.getBoundingClientRect();
-      var x = (e.clientX - r.left) / r.width - 0.5;
-      var y = (e.clientY - r.top) / r.height - 0.5;
-      prev.style.setProperty("--ry", (x * 7).toFixed(2) + "deg");
-      prev.style.setProperty("--rx", (-y * 6).toFixed(2) + "deg");
-    });
-    hero.addEventListener("mouseleave", function () { prev.style.setProperty("--ry", "0deg"); prev.style.setProperty("--rx", "0deg"); });
-  }
-
-  /* Live search demo: type in the box, or watch it type by itself */
-  var input = $("#demoSearch"), grid = $("#demoGrid"), hint = $("#demoHint");
+  /* Live search demo: type in the box, click a folder, or watch it type by itself */
+  var input = $("#demoSearch"), grid = $("#demoGrid"), hint = $("#demoHint"), clearBtn = $("#demoClear");
+  var folderBtns = $$(".pside .pnav[data-folder]");
   if (input && grid) {
     var FILLER = { a: 1, an: 1, the: 1, my: 1, with: 1, of: 1, photo: 1, photos: 1, picture: 1, pictures: 1 };
     var stem = function (w) {
@@ -140,28 +149,90 @@
       return e + (a.length - i) + (b.length - j) <= 1;
     };
     var tiles = $$(".tile", grid).map(function (t) {
-      return { el: t, tags: (t.getAttribute("data-tags") || "").toLowerCase().split(/\s+/).map(stem) };
+      return {
+        el: t,
+        folders: (t.getAttribute("data-folder") || "all").toLowerCase().split(/\s+/),
+        tags: (t.getAttribute("data-tags") || "").toLowerCase().split(/\s+/).map(stem)
+      };
     });
+    var activeFolder = "all";
+    var folderLabels = {
+      all: "All photos",
+      camera: "Camera",
+      screenshots: "Screenshots",
+      whatsapp: "WhatsApp",
+      device: "On device",
+      documents: "Documents"
+    };
     var run = function (q) {
+      var trimmed = q.trim();
+      if (clearBtn) clearBtn.classList.toggle("show", trimmed.length > 0 && !auto);
       var words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
       var real = words.filter(function (w) { return !FILLER[w]; });
       words = (real.length ? real : words).map(stem);
+      var hasQuery = words.length > 0;
+      var hasFolder = activeFolder !== "all" && activeFolder !== "device";
       var n = 0;
       tiles.forEach(function (t) {
-        var ok = words.length > 0 && words.every(function (w) {
+        var inFolder = !hasFolder || t.folders.indexOf(activeFolder) !== -1;
+        var textMatch = !hasQuery || words.every(function (w) {
           return t.tags.some(function (tag) { return tag === w || tag.indexOf(w) === 0 || (w.length >= 4 && within1(w, tag)); });
         });
-        t.el.classList.toggle("hit", ok);
-        t.el.classList.toggle("dim", words.length > 0 && !ok);
-        if (ok) n++;
+        var matched = inFolder && textMatch;
+        var highlight = (hasQuery || hasFolder) && matched;
+        var dim = (hasQuery || hasFolder) && !matched;
+        t.el.classList.toggle("hit", highlight);
+        t.el.classList.toggle("dim", dim);
+        if (matched) n++;
       });
       if (!hint) return;
-      hint.textContent = !words.length ? "Type to search these sample photos." : n ? n + " photo" + (n === 1 ? "" : "s") + " found" : "No match in this sample. Try \u201Cbeach\u201D or \u201Creceipt\u201D.";
+      if (!hasQuery && !hasFolder) {
+        hint.textContent = "Type to search these sample photos.";
+      } else if (!hasQuery && hasFolder) {
+        hint.textContent = "Showing " + n + " photo" + (n === 1 ? "" : "s") + " in " + (folderLabels[activeFolder] || activeFolder) + ".";
+      } else if (n > 0) {
+        hint.textContent = n + " photo" + (n === 1 ? "" : "s") + " found" + (hasFolder ? " in " + (folderLabels[activeFolder] || activeFolder) : "") + ".";
+      } else {
+        hint.textContent = "No match" + (hasFolder ? " in " + (folderLabels[activeFolder] || activeFolder) : " in this sample") + ". Try \u201Cbeach\u201D or \u201Creceipt\u201D.";
+      }
     };
     var auto = false, timer = null;
-    var stopAuto = function () { auto = false; clearTimeout(timer); };
+    var stopAuto = function () {
+      if (!auto) return;
+      auto = false;
+      clearTimeout(timer);
+      if (clearBtn) clearBtn.classList.toggle("show", input.value.trim().length > 0);
+    };
     input.addEventListener("input", function () { stopAuto(); run(input.value); });
     input.addEventListener("focus", stopAuto);
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && input.value) {
+        e.stopPropagation();
+        stopAuto();
+        input.value = "";
+        run("");
+      }
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        stopAuto();
+        input.value = "";
+        run("");
+        input.focus();
+      });
+    }
+    folderBtns.forEach(function (fb) {
+      fb.addEventListener("click", function () {
+        stopAuto();
+        activeFolder = fb.getAttribute("data-folder") || "all";
+        folderBtns.forEach(function (b) {
+          var on = b === fb;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        run(input.value);
+      });
+    });
 
     if (!reduce) {
       var phrases = ["my passport", "recipt", "beach sunset", "family dinner"];
